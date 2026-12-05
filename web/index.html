@@ -1,0 +1,1283 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Джарвіс</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23000'/%3E%3Crect x='5' y='6' width='5' height='7' rx='2.4' fill='%23fff'/%3E%3Crect x='14' y='6' width='5' height='7' rx='2.4' fill='%23fff'/%3E%3Cpath d='M8 17q4 3 8 0' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #06080b; --panel: #0e1217; --line: #1c232c; --text: #e9f1f7; --sub: #7d8a97;
+    --accent: #ffffff; --ok: #3ddc84; --bad: #ff5a5a; --warn: #ffd640;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 15px/1.4 "Segoe UI", system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; padding: 14px 16px 18px; gap: 12px; overflow-x: hidden; }
+  header { width: 100%; max-width: 760px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header h1 { font-size: 20px; margin: 0 auto 0 0; letter-spacing: .5px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px;
+    background: var(--panel); border: 1px solid var(--line); color: var(--sub); font-size: 13px; cursor: default; white-space: nowrap; }
+  .chip.btn { cursor: pointer; } .chip.btn:hover { border-color: #33404d; color: var(--text); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sub); }
+  .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); } .dot.off { background: var(--bad); }
+  .stage { position: relative; width: min(62vh, 92vw, 560px); aspect-ratio: 1; border-radius: 9%;
+    background: #000; border: 10px solid #15191f; box-shadow: 0 0 0 1px #262d36, 0 30px 90px -24px rgba(255,255,255,.14); }
+  canvas { width: 100%; height: 100%; display: block; border-radius: 7%; }
+  .badge { position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); padding: 4px 12px; border-radius: 99px;
+    background: #15191f; border: 1px solid #262d36; font-size: 12px; color: var(--sub); white-space: nowrap; }
+  .subs { width: 100%; max-width: 760px; min-height: 92px; text-align: center; margin-top: 8px; }
+  .timers { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 18px; min-height: 0; }
+  .timers .chip { color: var(--text); }
+  .timers .chip b { font-variant-numeric: tabular-nums; }
+  .you { color: var(--sub); font-size: 15px; min-height: 22px; }
+  .you b { color: #9fb0bf; font-weight: 600; }
+  .say { font-size: clamp(18px, 2.6vw, 24px); font-weight: 600; min-height: 34px; margin-top: 4px; }
+  .say .dim { color: #3a4652; }
+  .controls { width: 100%; max-width: 760px; display: flex; gap: 10px; align-items: center; }
+  #mic { flex: none; width: 64px; height: 64px; border-radius: 50%; border: 0; cursor: pointer; background: #1a2027; color: var(--text);
+    display: grid; place-items: center; transition: background .2s, box-shadow .2s; }
+  #mic svg { width: 28px; height: 28px; }
+  #mic.live { background: #fff; color: #000; box-shadow: 0 0 0 6px rgba(255,255,255,.12), 0 0 32px rgba(255,255,255,.45); }
+  #mic.live.warn { background: var(--warn); box-shadow: 0 0 0 6px rgba(255,214,64,.15), 0 0 32px rgba(255,214,64,.45); }
+  form { flex: 1; display: flex; gap: 8px; min-width: 0; }
+  input[type=text] { flex: 1; min-width: 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--text); font: inherit; outline: none; }
+  input[type=text]:focus { border-color: #5b6570; }
+  button.send { padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; font: inherit; }
+  .opts { width: 100%; max-width: 760px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; color: var(--sub); font-size: 13px; }
+  .opts label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; font: inherit; max-width: 260px; }
+  .hint { width: 100%; max-width: 760px; color: #56636f; font-size: 13px; text-align: center; }
+  .warn { color: var(--warn); }
+  #start { position: fixed; inset: 0; background: rgba(4,6,8,.82); display: grid; place-items: center; z-index: 5; cursor: pointer; }
+  #start div { text-align: center; padding: 24px; }
+  #start h2 { margin: 0 0 8px; font-size: 26px; }
+  #start p { color: var(--sub); margin: 0; }
+  @media (max-width: 520px) { #mic { width: 54px; height: 54px; } header h1 { width: 100%; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🤖 <span id="title">Джарвіс</span></h1>
+  <span class="chip" id="devChip" title="Годинник"><span class="dot" id="devDot"></span><span id="devTxt">годинник…</span></span>
+  <span class="chip btn" id="brainChip" title="Хто розуміє команди: ШІ (OpenRouter / Claude) чи локальні правила">мозок…</span>
+  <span class="chip btn" id="avatarChip" title="Увімкнути/вимкнути обличчя на годиннику">обличчя на годиннику</span>
+</header>
+
+<div class="stage">
+  <canvas id="face" width="480" height="480" aria-label="Обличчя аватара"></canvas>
+  <div class="badge" id="stateBadge">спокій</div>
+</div>
+
+<div class="timers" id="timers"></div>
+
+<div class="subs">
+  <div class="you" id="you"></div>
+  <div class="say" id="say"></div>
+</div>
+
+<div class="controls">
+  <button id="mic" title="Слухати (пробіл)" aria-label="Мікрофон">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
+  </button>
+  <form id="form" autocomplete="off">
+    <input type="text" id="txt" placeholder="…або напиши команду: покажи погоду">
+    <button class="send" type="submit">Надіслати</button>
+  </form>
+</div>
+
+<div class="opts">
+  <label><input type="checkbox" id="wake"> лише коли кличу на імʼя</label>
+  <label>голос <select id="voice"></select></label>
+  <label title="Темп мовлення">темп <input type="range" id="rate" min="-10" max="50" step="5"></label>
+  <label title="Висота голосу">тон <input type="range" id="pitch" min="-20" max="70" step="5"></label>
+  <span id="voiceWarn" class="warn"></span>
+</div>
+<div class="hint">Скажи: «покажи погоду» · «яскравість 50» · «котра година» · «зроби годинник синім» · «повернись» · «що ти вмієш»</div>
+
+<div id="start"><div><h2>Натисни, щоб розбудити Джарвіса</h2><p>Браузер дозволяє говорити й слухати лише після кліку</p></div></div>
+
+<script>
+"use strict";
+// ======================================================================
+// Стан
+// ======================================================================
+const S = { face: "idle", listening: false, busy: false, speaking: false, level: 0,
+  name: "Джарвіс", lastActivity: performance.now(), status: null,
+  screen: "avatar", screenLockUntil: 0, card: null };
+const FACE_UA = { idle: "спокій", listen: "слухаю", think: "думаю", talk: "говорю", happy: "радію", confused: "не зрозумів", sleep: "сплю",
+  wink: "підморгую", love: "закоханий", cool: "крутий", alarm: "дзвоню", dance: "танцюю",
+  sad: "сумую", angry: "серджуся", laugh: "сміюся", shy: "соромлюся", star: "у захваті", dizzy: "голова обертом",
+  sus: "підозрюю", wow: "вау!" };
+const SCREEN_UA = { card: "прогноз погоди", clock: "годинник", weather: "погода", forecast: "прогноз", dial: "циферблат", simple: "простий годинник",
+  flip_clock: "перекидний годинник", photos: "фото", night: "сон" };
+function setScreen(s) { S.screen = s; S.screenLockUntil = performance.now() + 6000; }
+const store = { get(k, d) { try { const v = localStorage.getItem("kubik." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+                set(k, v) { try { localStorage.setItem("kubik." + k, JSON.stringify(v)); } catch {} } };
+const $ = id => document.getElementById(id);
+
+async function api(path, body, ms = 20000) {
+  // тайм-аут обовʼязковий: «завислий» запит лишав Кубика вічно зайнятим — і він переставав слухати
+  const c = new AbortController(), timer = setTimeout(() => c.abort(), ms);
+  try {
+    const r = await fetch(path, { ...(body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}), signal: c.signal });
+    if (!r.ok) throw new Error(r.status);
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+
+let faceSent = null, faceTimer = null;
+function setFace(f) {
+  S.face = f;
+  $("stateBadge").textContent = FACE_UA[f] || f;
+  clearTimeout(faceTimer);
+  faceTimer = setTimeout(() => {           // невеликий дебаунс: годинник повільний
+    if (faceSent !== S.face) { faceSent = S.face; api("/api/face", { state: S.face }).catch(() => {}); }
+  }, 120);
+}
+
+// ======================================================================
+// Обличчя: білий мінімалізм (та сама геометрія, що й у faces.py, координати 240×240)
+// ======================================================================
+const cv = $("face"), ctx = cv.getContext("2d");
+const WHITE = "#ffffff";
+const rad = a => a * Math.PI / 180;
+let K = 2;
+function resize() {
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); K = cv.width / 240;
+}
+addEventListener("resize", resize); resize();
+
+const P = { lx: 80, rx: 160, ey: 100, ew: 46, lh: 72, rh: 72, mo: 0, ring: 0, slant: 0, pulse: 1 };
+const lerp = (a, b, t) => a + (b - a) * t;
+const blink = { next: performance.now() + 2500, t0: 0, dur: 120 };
+const look = { x: 0, y: 0, tx: 0, ty: 0, next: 0, mouseT: -1e9, mx: 0, my: 0 };
+const lip = { v: 0, target: 0, next: 0,
+  kick() { this.target = 0.65 + Math.random() * 0.35; this.next = performance.now() + 90; },
+  update(now) {
+    if (S.speaking && S.audioVoice) {
+      const t = Math.max(0, Math.min(1, (audioLevel() - 0.012) * 7));
+      this.v += (t - this.v) * (t > this.v ? 0.55 : 0.22); return;
+    }
+    if (!S.speaking) this.target = 0;
+    else if (now > this.next) { this.target = Math.random() < 0.16 ? 0.04 : 0.22 + Math.random() * 0.78; this.next = now + 65 + Math.random() * 95; }
+    this.v += (this.target - this.v) * 0.38;
+  } };
+
+addEventListener("pointermove", e => {
+  const r = cv.getBoundingClientRect();
+  look.mx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width * 0.8)));
+  look.my = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height * 0.8)));
+  look.mouseT = performance.now();
+});
+
+function pill(x, y, w, h) { ctx.beginPath(); ctx.roundRect(x, y, w, h, Math.max(0, Math.min(w, h) / 2)); ctx.fill(); }
+// rx/ry — як у PIL (зовнішній край штриха); canvas малює по середній лінії
+function arc(cx, cy, rx, ry, a0, a1, width) {
+  ctx.lineWidth = width; ctx.beginPath(); ctx.ellipse(cx, cy, rx - width / 2, ry - width / 2, 0, rad(a0), rad(a1)); ctx.stroke();
+}
+
+function heart(cx, cy, s) {
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + s * 0.5);
+  ctx.bezierCurveTo(cx - s * 0.75, cy + s * 0.02, cx - s * 0.6, cy - s * 0.55, cx, cy - s * 0.2);
+  ctx.bezierCurveTo(cx + s * 0.6, cy - s * 0.55, cx + s * 0.75, cy + s * 0.02, cx, cy + s * 0.5);
+  ctx.fill();
+}
+function shades(lx, rx, cy, now) {        // темні окуляри: біла оправа, чорні скельця, відблиск
+  for (const cx of [lx, rx]) {
+    ctx.beginPath(); ctx.roundRect(cx - 30, cy - 18, 60, 38, 12); ctx.fill();
+    ctx.save(); ctx.shadowBlur = 0; ctx.fillStyle = "#000";
+    ctx.beginPath(); ctx.roundRect(cx - 24, cy - 12, 48, 26, 8); ctx.fill();
+    const p = (now / 2000) % 1, gx = cx - 40 + 300 * p;
+    if (gx > cx - 30 && gx < cx + 34) {
+      ctx.beginPath(); ctx.roundRect(cx - 24, cy - 12, 48, 26, 8); ctx.clip();
+      ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.beginPath();
+      ctx.moveTo(gx, cy - 12); ctx.lineTo(gx + 8, cy - 12); ctx.lineTo(gx - 6, cy + 14); ctx.lineTo(gx - 14, cy + 14); ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.beginPath(); ctx.roundRect(lx + 28, cy - 10, rx - lx - 56, 6, 3); ctx.fill();
+}
+function note(x, y, dbl) {
+  const heads = dbl ? [0, 14] : [0];
+  ctx.lineWidth = 3;
+  for (const ox of heads) {
+    ctx.beginPath(); ctx.ellipse(x + ox - 0.5, y, 5.5, 4.5, -0.3, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x + ox + 4, y); ctx.lineTo(x + ox + 4, y - 22); ctx.stroke();
+  }
+  ctx.beginPath();
+  if (dbl) { ctx.lineWidth = 4; ctx.moveTo(x + 4, y - 22); ctx.lineTo(x + 18, y - 26); } else { ctx.moveTo(x + 4, y - 22); ctx.lineTo(x + 11, y - 14); }
+  ctx.stroke();
+}
+
+function star(cx, cy, R, k = 0.45) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const r = i % 2 ? R * k : R, a = rad(-90 + i * 36);
+    i ? ctx.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a)) : ctx.moveTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); }
+  ctx.closePath(); ctx.fill();
+}
+function drawEye(cx, cy, w, h, kind, side = -1, now = 0) {
+  if (kind === "happy") return arc(cx, cy + 12, w / 2, 24, 200, 340, 9);   // ∩
+  if (kind === "sleep") return arc(cx, cy - 6, w / 2 - 2, 16, 20, 160, 7);  // ∪
+  if (kind === "heart") return heart(cx, cy + 2, 54 * P.pulse);
+  if (kind === "star") return star(cx, cy, 31 * P.pulse);
+  if (kind === "spiral") {                       // запаморочення: спіралі крутяться в різні боки
+    ctx.lineWidth = 6; ctx.beginPath();
+    for (let i = 0; i <= 60; i++) { const a = 2 * Math.PI * 2.4 * i / 60 - side * 2 * Math.PI * now / 480, r = 2 + 22 * i / 60;
+      i ? ctx.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a)) : ctx.moveTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); }
+    return ctx.stroke();
+  }
+  h = Math.max(h, 7); pill(cx - w / 2, cy - h / 2, w, h);
+  if (kind === "sad" || kind === "angry") {      // «повіка»: злі — брови до центру (\ /), сумні — назовні (/ \)
+    const top = cy - h / 2 - 3, drop = h * 0.46, xin = cx - side * (w / 2 + 3), xout = cx + side * (w / 2 + 3);
+    ctx.save(); ctx.shadowBlur = 0; ctx.fillStyle = "#000"; ctx.beginPath();
+    ctx.moveTo(xout, top); ctx.lineTo(xin, top); kind === "angry" ? ctx.lineTo(xin, top + drop) : ctx.lineTo(xout, top + drop);
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+}
+
+function drawMouth(kind) {
+  const cx = 120, cy = 168;
+  if (kind === "smile") arc(cx, cy - 20, 28, 24, 30, 150, 7);
+  else if (kind === "talk") { const w = 34 + 8 * P.mo, h = 7 + 22 * P.mo; pill(cx - w / 2, cy - h / 2, w, h); }
+  else if (kind === "ring") { const r = 9 + 3 * P.ring; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(cx, cy, r - 2.5, 0, 7); ctx.stroke(); }
+  else if (kind === "line") pill(cx + 8 - 11, cy - 3.5, 22, 7);
+  else if (kind === "tiny") pill(cx - 7, cy - 3, 14, 6);
+  else if (kind === "grin") { ctx.beginPath(); ctx.ellipse(cx, cy - 8, 28, 24, 0, 0, Math.PI); ctx.closePath(); ctx.fill(); }
+  else if (kind === "slant") {
+    const t = P.slant; ctx.lineWidth = 7; ctx.beginPath();
+    ctx.moveTo(cx - 13, cy + 4 + 2 * t); ctx.lineTo(cx + 13, cy - 4 - 2 * t); ctx.stroke();
+  }
+  else if (kind === "smirk") arc(cx + 8, cy - 18, 24, 20, 20, 115, 7);
+  else if (kind === "frown") arc(cx, cy + 16, 24, 18, 212, 328, 7);
+  else if (kind === "laugh") {                   // «ха-ха»: широко відкритий рот з язиком
+    const ry = 24 + 10 * P.laugh, top = cy - 16;
+    ctx.beginPath(); ctx.ellipse(cx, top, 31, ry, 0, 0, Math.PI); ctx.closePath(); ctx.fill();
+    ctx.save(); ctx.shadowBlur = 0; ctx.fillStyle = "#6e6e6e";
+    ctx.beginPath(); ctx.ellipse(cx, top + ry - 7, 14, 6, 0, 0, 7); ctx.fill(); ctx.restore();
+  }
+  else if (kind === "wave") {
+    ctx.lineWidth = 6; ctx.beginPath();
+    for (let i = 0; i <= 24; i++) { const x = cx - 26 + i * 52 / 24, y = cy + 4.5 * Math.sin(i / 24 * 3 * Math.PI + 2 * Math.PI * performance.now() / 480);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke();
+  }
+  else if (kind === "grit") {                    // зціплені зуби
+    ctx.lineWidth = 5; ctx.beginPath(); ctx.roundRect(cx - 22.5, cy - 7.5, 45, 15, 7); ctx.stroke();
+    ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - 21, cy); ctx.lineTo(cx + 21, cy);
+    for (const x of [-9, 0, 9]) { ctx.moveTo(cx + x, cy - 7); ctx.lineTo(cx + x, cy + 7); }
+    ctx.stroke();
+  }
+  else if (kind === "ooh") { const rx = 11 + 1.5 * P.ring, ry = 15 + 2.5 * P.ring;
+    ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(cx, cy, rx - 3, ry - 3, 0, 0, 7); ctx.stroke(); }
+}
+
+function drawExtra(kind, t) {
+  if (kind === "dots") {
+    const ph = Math.floor(t / 180) % 4;
+    for (let i = 0; i < 3; i++) {
+      const on = i < ph; ctx.globalAlpha = on ? 1 : 0.28;
+      ctx.beginPath(); ctx.arc(176 + i * 13, 52, on ? 3.5 : 2.5, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else if (kind === "z") {
+    for (let i = 0; i < 3; i++) {
+      const p = ((t / 2000) + i / 3) % 1; ctx.globalAlpha = Math.sin(p * Math.PI) * 0.9;
+      ctx.font = `300 ${13 + p * 11}px "Segoe UI", system-ui, sans-serif`; ctx.fillText("z", 168 + p * 26, 66 - p * 42);
+    }
+    ctx.globalAlpha = 1;
+  } else if (kind === "notes") {                 // нотки пливуть угору з боків
+    [[22, false], [196, true]].forEach(([x, dbl], i) => {
+      const p = ((t / 1000) + i * 0.5) % 1;
+      ctx.globalAlpha = Math.sin(p * Math.PI); note(x + 6 * Math.sin(p * Math.PI * 2), 200 - 150 * p, dbl);
+    });
+    ctx.globalAlpha = 1;
+  } else if (kind === "bang") {                  // «!!» блимають — дзвонить
+    if (Math.floor(t / 125) % 2 === 0) for (const x of [22, 218]) { pill(x - 4, 66, 8, 46); ctx.beginPath(); ctx.arc(x, 125, 5, 0, 7); ctx.fill(); }
+  } else if (kind === "tear") {                  // сльоза котиться з лівого ока
+    const p = (t / 1600) % 1, x = P.lx - 16, y = 130 + 62 * ease(p);
+    ctx.globalAlpha = Math.min(1, 4 * (1 - p));
+    ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.moveTo(x - 5.5, y - 2); ctx.lineTo(x, y - 15); ctx.lineTo(x + 5.5, y - 2); ctx.fill();
+    ctx.globalAlpha = 1;
+  } else if (kind === "blush") {                 // румʼянець
+    ctx.save(); ctx.shadowBlur = 0;
+    for (const cx of [P.lx - 8, P.rx + 8]) {
+      ctx.globalAlpha = 0.32 + 0.1 * Math.sin(t / 320); ctx.beginPath(); ctx.ellipse(cx, 140, 17, 7, 0, 0, 7); ctx.fill();
+      ctx.globalAlpha = 0.7; ctx.lineWidth = 2.5; ctx.beginPath();
+      for (const k of [-8, 0, 8]) { ctx.moveTo(cx + k - 3, 144); ctx.lineTo(cx + k + 3, 136); } ctx.stroke();
+    }
+    ctx.restore();
+  } else if (kind === "vein") {                  // 💢 пульсує
+    const k = 1 + 0.18 * Math.max(0, Math.sin(2 * Math.PI * t / 500)), x0 = 204, y0 = 42;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const ang = Math.atan2(-sy, -sx) * 180 / Math.PI; arc(x0 + sx * 8 * k, y0 + sy * 8 * k, 7 * k, 7 * k, ang - 50, ang + 50, 4);
+    }
+  } else if (kind === "sparkle") {               // іскорки — захват
+    [[30, 46], [212, 58], [208, 196], [34, 186]].forEach(([x, y], i) => {
+      const k = Math.max(0, Math.sin(2 * Math.PI * (t / 600 + (i % 2) / 2))); if (k < 0.05) return;
+      const r = 3 + 8 * k; ctx.beginPath();
+      ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.28, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.28, y); ctx.closePath();
+      ctx.moveTo(x - r, y); ctx.lineTo(x, y + r * 0.28); ctx.lineTo(x + r, y); ctx.lineTo(x, y - r * 0.28); ctx.closePath(); ctx.fill();
+    });
+  } else if (kind === "orbit") {                 // зірочки кружляють довкола голови
+    for (let i = 0; i < 3; i++) { const a = 2 * Math.PI * (t / 1440 + i / 3);
+      ctx.globalAlpha = 0.6 + 0.4 * (Math.sin(a) + 1) / 2; star(120 + 78 * Math.cos(a), 34 + 12 * Math.sin(a), 7 + 2 * Math.sin(a)); }
+    ctx.globalAlpha = 1;
+  } else if (kind === "hum") {                   // наспівує: одна нотка пливе вгору
+    const p = (t / 1400) % 1; ctx.globalAlpha = Math.sin(p * Math.PI); note(186 + 6 * Math.sin(p * 6), 140 - 90 * p, p > 0.5); ctx.globalAlpha = 1;
+  }
+}
+
+// Вигляд очей для кожної емоції — і для самої емоції, і для промови з цією емоцією (рот тоді «говорить»)
+const MOOD_LOOK = {
+  happy: { eyes: "happy" }, laugh: { eyes: "happy" }, love: { eyes: "heart" }, cool: { eyes: "shades", ey: 98 },
+  sad: { eyes: "sad", lh: 66, rh: 66, ey: 104, extra: "tear" }, angry: { eyes: "angry", lh: 62, rh: 62, ey: 102, extra: "vein" },
+  shy: { eyes: "happy", extra: "blush" }, star: { eyes: "star", extra: "sparkle" }, dizzy: { eyes: "spiral", extra: "orbit" },
+  sus: { lh: 26, rh: 60 }, wow: { ew: 50, lh: 84, rh: 84, ey: 96 }, confused: { lh: 40, rh: 76 },
+};
+
+// ======================================================================
+// Перехід «обличчя → світна крапка → картка погоди» (як kb_out / kb_in на годиннику)
+// ======================================================================
+const scene = { t: 0, last: 0 };
+const COLLAPSE = [   // ключові кадри (як у faces.py) і тривалість переходу до кожного, с
+  { k: { lx: 80, rx: 160, ew: 46, h: 72, b: 0, ms: 1 }, d: 0 },
+  { k: { lx: 80, rx: 160, ew: 46, h: 72, b: 1, ms: 0.5 }, d: 0.12 },   // очі заплющуються
+  { k: { lx: 120, rx: 120, ew: 64, h: 72, b: 1, ms: 0 }, d: 0.22 },    // зливаються в лінію
+  { k: { lx: 120, rx: 120, ew: 16, h: 16, b: 0, ms: 0 }, d: 0.18 },    // стягуються в крапку
+];
+const COLLAPSE_END = 0.52, BLOOM = 0.45, SCENE_END = COLLAPSE_END + BLOOM;
+const ease = x => x * x * (3 - 2 * x);
+const clamp01 = x => Math.max(0, Math.min(1, x));
+
+function collapsePose(t) {
+  let acc = 0;
+  for (let i = 1; i < COLLAPSE.length; i++) {
+    const a = COLLAPSE[i - 1].k, { k: b, d } = COLLAPSE[i];
+    if (t <= acc + d || i === COLLAPSE.length - 1) {
+      const u = ease(clamp01((t - acc) / d)), o = {};
+      for (const key in a) o[key] = a[key] + (b[key] - a[key]) * u;
+      return o;
+    }
+    acc += d;
+  }
+}
+
+// ---- картка курсу криптовалюти (як draw_crypto у cards.py) ----
+const B = px => `700 ${px}px "Segoe UI", system-ui, sans-serif`;
+function fitFont(text, px, maxW, minPx = 12) { do { ctx.font = B(px); px -= 2; } while (px >= minPx && ctx.measureText(text).width > maxW); }
+function usd(v) {
+  if (v >= 1000) return "$" + Math.round(v).toLocaleString("en-US").replace(/,/g, " ");
+  if (v >= 1) return "$" + v.toFixed(2);
+  const digits = Math.max(4, 3 - Math.floor(Math.log10(v)));
+  return "$" + v.toFixed(digits).replace(/0+$/, "").replace(/\.$/, "");
+}
+const ICONS = {};
+function coinIcon(key) {                         // значок монети з сервера (/api/icon/<id>.png), кешується
+  if (!key) return null;
+  if (!(key in ICONS)) { const im = new Image(); ICONS[key] = null; im.onload = () => { ICONS[key] = im; }; im.src = `/api/icon/${encodeURIComponent(key)}.png`; }
+  return ICONS[key];
+}
+function drawCrypto(w, q, q2, q3, now) {
+  const pts = w.spark || [];
+  // графік: тьмяна заливка + яскрава лінія, «малюється» зліва направо
+  if (pts.length >= 2) {
+    const lo = Math.min(...pts), hi = Math.max(...pts), span = (hi - lo) || 1;
+    const X0 = 18, X1 = 222, Y0 = 130, Y1 = 192;
+    const xy = pts.map((v, i) => [X0 + (X1 - X0) * i / (pts.length - 1), Y1 - (Y1 - Y0) * (v - lo) / span]);
+    const shown = xy.slice(0, Math.max(2, Math.floor(xy.length * clamp01(q * 1.15))));
+    ctx.save(); ctx.shadowBlur = 0; ctx.globalAlpha = 0.16 * q3; ctx.beginPath();
+    shown.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.lineTo(shown[shown.length - 1][0], Y1 + 2); ctx.lineTo(X0, Y1 + 2); ctx.closePath(); ctx.fill(); ctx.restore();
+    ctx.globalAlpha = 1; ctx.lineWidth = 3; ctx.beginPath();
+    shown.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+    const [lx, ly] = shown[shown.length - 1], pr = q >= 1 ? 4 + 2.5 * Math.sin(Math.PI * now / 1000) ** 2 : 4;
+    ctx.beginPath(); ctx.arc(lx, ly, pr, 0, 7); ctx.fill();
+  }
+  const ch = w.change || 0, up = ch >= 0, txt = `${up ? "+" : "−"}${Math.abs(ch).toFixed(2)}% за добу`;
+  ctx.font = B(17); const tw = ctx.measureText(txt).width, x0 = 120 - (tw + 20) / 2;
+  ctx.globalAlpha = q3; ctx.beginPath();                           // ▲ / ▼
+  if (up) { ctx.moveTo(x0, 109.2); ctx.lineTo(x0 + 14, 109.2); ctx.lineTo(x0 + 7, 99.4); }
+  else { ctx.moveTo(x0, 100.8); ctx.lineTo(x0 + 14, 100.8); ctx.lineTo(x0 + 7, 110.6); }
+  ctx.fill();
+  ctx.save(); ctx.shadowBlur = 0; ctx.textAlign = "center";
+  const title = (w.name || w.symbol || "").toUpperCase(), ic = coinIcon(w.icon);
+  ctx.globalAlpha = q3;
+  if (ic) {                                      // значок монети ліворуч від назви (кольоровий)
+    fitFont(title, 19, 220 - 35); const tw = ctx.measureText(title).width, x0 = 120 - (28 + 7 + tw) / 2;
+    ctx.drawImage(ic, x0, 5, 28, 28); ctx.textAlign = "left"; ctx.fillText(title, x0 + 35, 26); ctx.textAlign = "center";
+  } else { fitFont(title, 19, 220); ctx.fillText(title, 120, 26); }
+  const price = usd(w.price);
+  ctx.globalAlpha = q2; fitFont(price, 50, 226); ctx.fillText(price, 120, 80 + 8 * (1 - q2));
+  ctx.globalAlpha = q3 * 0.92; ctx.font = B(17); ctx.textAlign = "left"; ctx.fillText(txt, x0 + 20, 111);
+  if (w.uah) {
+    const u = "≈ " + w.uah.toLocaleString("en-US").replace(/,/g, " ") + " грн";
+    ctx.textAlign = "center"; ctx.globalAlpha = q3 * 0.84; fitFont(u, 17, 220); ctx.fillText(u, 120, 226);
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+// ---- табло курсів НБУ (як draw_fx у cards.py) ----
+function drawFx(w, q, q3) {
+  ctx.save(); ctx.shadowBlur = 0; ctx.textAlign = "center";
+  ctx.globalAlpha = q3; ctx.font = B(19); ctx.fillText("КУРСИ НБУ", 120, 26);
+  if (w.date) { ctx.globalAlpha = q3 * 0.6; ctx.font = B(13); ctx.fillText(`на ${w.date}`, 120, 46); }
+  (w.rates || []).slice(0, 3).forEach((r, i) => {
+    const qr = ease(clamp01((q - 0.3 - i * 0.15) / 0.5)), y = 92 + i * 52;
+    ctx.globalAlpha = qr * 0.78; ctx.font = B(22); ctx.textAlign = "left"; ctx.fillText(r.cc, 24, y);
+    ctx.globalAlpha = qr; ctx.font = B(40); ctx.textAlign = "right"; ctx.fillText(r.rate.toFixed(2), 216, y + 2);
+    if (i < 2) { ctx.globalAlpha = qr * 0.22; ctx.fillRect(24, y + 15.25, 192, 1.5); }
+  });
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+
+function drawScene(t, now) {
+  if (t < COLLAPSE_END) {
+    const p = collapsePose(t);
+    const h = Math.max(p.h * (1 - 0.92 * p.b), Math.min(6, p.ew));
+    pill(p.lx - p.ew / 2, 100 - h / 2, p.ew, h);
+    pill(p.rx - p.ew / 2, 100 - h / 2, p.ew, h);
+    if (p.ms >= 0.15) { const k = p.ms; arc(120, 168 - 20 * k, 28 * k + 3.5 * (1 - k), 24 * k + 3.5 * (1 - k), 30, 150, 7); }
+    return;
+  }
+  // та сама верстка, що й картка на годиннику (cards.py)
+  const q = ease(clamp01((t - COLLAPSE_END) / BLOOM));
+  if (q < 1) {                                   // світна крапка, з якої все виростає
+    ctx.globalAlpha = 1 - q; ctx.beginPath(); ctx.arc(120, 100, 8 * (1 - q) + 2, 0, 7); ctx.fill();
+  }
+  const w = S.card;
+  if (!w) { ctx.globalAlpha = 1; return; }
+  // великий жирний білий текст без сяйва — як на годиннику
+  const q2 = ease(clamp01((q - 0.25) / 0.75)), q3 = ease(clamp01((q - 0.5) / 0.5));
+  if (w.kind === "crypto") return drawCrypto(w, q, q2, q3, now);
+  if (w.kind === "fx") return drawFx(w, q, q3);
+  ctx.globalAlpha = q;
+  weatherIcon(w.icon || "01d", 120 + (62 - 120) * q, 100 + (82 - 100) * q, 0.95 * (0.3 + 0.7 * q), now);
+  const days = (w.days || []).slice(0, 3);
+  if (days.length) days.forEach((d, i) => { ctx.globalAlpha = q3; weatherIcon(d.icon, [42, 120, 198][i], 195, 0.46, 0); });
+  ctx.save(); ctx.shadowBlur = 0; ctx.textAlign = "center";
+  const B = px => `700 ${px}px "Segoe UI", system-ui, sans-serif`;
+  const fit = (text, px, maxW, minPx = 12) => { do { ctx.font = B(px); px -= 2; } while (px >= minPx && ctx.measureText(text).width > maxW); };
+  const temp = `${w.temp}°`;
+  ctx.globalAlpha = q2; fit(temp, 62, 112); ctx.fillText(temp, 172, 106 + 8 * (1 - q2));
+  const city = (w.city || "").toUpperCase();
+  ctx.globalAlpha = q3; fit(city, 19, 220); ctx.fillText(city, 120, 26);
+  let desc = w.desc || "";
+  if (Math.abs((w.feels ?? w.temp) - w.temp) >= 2) desc += `, відчув. ${w.feels}°`;
+  ctx.globalAlpha = q3 * 0.92; fit(desc, 17, 226, 13); ctx.fillText(desc, 120, 140, 226);
+  if (days.length) {
+    ctx.globalAlpha = q3 * 0.27; ctx.fillRect(20, 151.25, 200, 1.5);
+    ctx.font = B(17);
+    days.forEach((d, i) => {
+      const x = [42, 120, 198][i];
+      ctx.globalAlpha = q3 * 0.84; ctx.textAlign = "center"; ctx.fillText(d.day, x, 174);
+      const hi = `${d.max}°`, lo = `${d.min}°`, wh = ctx.measureText(hi).width, wl = ctx.measureText(lo).width;
+      const x0 = x - (wh + 6 + wl) / 2;
+      ctx.textAlign = "left";
+      ctx.globalAlpha = q3; ctx.fillText(hi, x0, 233);
+      ctx.globalAlpha = q3 * 0.59; ctx.fillText(lo, x0 + wh + 6, 233);
+    });
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1; ctx.textAlign = "start";
+}
+
+// мінімалістичні білі іконки погоди за кодом OpenWeatherMap (01d…50n)
+function cloudPath(x, y, s) {
+  ctx.beginPath();
+  ctx.roundRect(x - 30 * s, y - 2 * s, 60 * s, 22 * s, 11 * s);
+  ctx.moveTo(x + 2 * s, y - 2 * s); ctx.arc(x - 12 * s, y - 2 * s, 14 * s, 0, Math.PI * 2);
+  ctx.moveTo(x + 26 * s, y - 8 * s); ctx.arc(x + 8 * s, y - 8 * s, 18 * s, 0, Math.PI * 2);
+}
+function cloud(x, y, s, alpha = 1) {
+  ctx.save(); ctx.shadowBlur = 0; ctx.globalCompositeOperation = "destination-out";   // темний «зазор» навколо хмари
+  cloudPath(x + 1 * s, y + 1 * s, s * 1.16); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.globalAlpha *= alpha; cloudPath(x, y, s); ctx.fill(); ctx.restore();
+}
+function sun(x, y, s, now) {
+  ctx.beginPath(); ctx.arc(x, y, 13 * s, 0, 7); ctx.fill();
+  ctx.lineWidth = 3.5 * s; const rot = now / 6000;
+  for (let i = 0; i < 8; i++) {
+    const a = rot + i * Math.PI / 4; ctx.beginPath();
+    ctx.moveTo(x + Math.cos(a) * 20 * s, y + Math.sin(a) * 20 * s); ctx.lineTo(x + Math.cos(a) * 27 * s, y + Math.sin(a) * 27 * s); ctx.stroke();
+  }
+}
+function moon(x, y, s) {
+  ctx.beginPath(); ctx.arc(x, y, 16 * s, 0, 7); ctx.fill();
+  ctx.save(); ctx.shadowBlur = 0; ctx.globalCompositeOperation = "destination-out";
+  ctx.beginPath(); ctx.arc(x + 9 * s, y - 6 * s, 14 * s, 0, 7); ctx.fill(); ctx.restore();
+}
+function weatherIcon(code, x, y, s, now) {
+  const kind = code.slice(0, 2), night = code.endsWith("n");
+  const star = (cx, cy, k) => night ? moon(cx, cy, k) : sun(cx, cy, k, now);
+  if (kind === "01") return star(x, y, s);
+  if (kind === "02") { star(x + 12 * s, y - 10 * s, 0.75 * s); return cloud(x - 4 * s, y + 8 * s, 0.85 * s); }
+  if (kind === "03") return cloud(x, y + 4 * s, s);
+  if (kind === "04") { cloud(x + 14 * s, y - 8 * s, 0.7 * s, 0.55); return cloud(x - 4 * s, y + 6 * s, 0.9 * s); }
+  if (kind === "50") {
+    [[56, -12], [42, 0], [52, 12]].forEach(([w, dy], i) => pill(x - w / 2 * s + Math.sin(now / 900 + i) * 4 * s, y + (dy - 3) * s, w * s, 6 * s));
+    return;
+  }
+  cloud(x, y - 8 * s, 0.95 * s);
+  if (kind === "09" || kind === "10") {
+    ctx.lineWidth = 3 * s;
+    for (let i = 0; i < 3; i++) {
+      const p = (now / 650 + i / 3) % 1, xx = x + (i - 1) * 15 * s - p * 4 * s, yy = y + (18 + p * 14) * s;
+      ctx.save(); ctx.globalAlpha *= Math.sin(p * Math.PI);
+      ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx - 3 * s, yy + 7 * s); ctx.stroke(); ctx.restore();
+    }
+  } else if (kind === "13") {
+    for (let i = 0; i < 3; i++) {
+      const p = (now / 1400 + i / 3) % 1, xx = x + (i - 1) * 15 * s + Math.sin(now / 500 + i) * 2 * s, yy = y + (18 + p * 16) * s;
+      ctx.save(); ctx.globalAlpha *= Math.sin(p * Math.PI); ctx.beginPath(); ctx.arc(xx, yy, 2.6 * s, 0, 7); ctx.fill(); ctx.restore();
+    }
+  } else if (kind === "11") {
+    ctx.beginPath();
+    [[3, 12], [-8, 29], [0, 29], [-6, 45], [11, 23], [3, 23], [9, 12]].forEach(([dx, dy], i) =>
+      i ? ctx.lineTo(x + dx * s, y + dy * s) : ctx.moveTo(x + dx * s, y + dy * s));
+    ctx.closePath(); ctx.fill();
+  }
+}
+
+// Жвавість: коли Кубик нудьгує, він сам щось робить — роззирається, наспівує, позіхає, усміхається.
+// Дрібні витівки — лише на сторінці; раз на кілька хвилин — коротка емоція й на годиннику.
+const IDLE_CLOCK = ["wink", "happy", "sus", "shy", "star", "wow"];
+function idleLife(now, f) {
+  if (f !== "idle" || S.busy || S.speaking || S.dance || S.screen !== "avatar" || $("start")) { S.nextQuirk = Math.max(S.nextQuirk || 0, now + 6000); return; }
+  if (!S.nextQuirk) S.nextQuirk = now + 9000;
+  if (now < S.nextQuirk) return;
+  const quiet = now - S.lastActivity;
+  if (now - (S.lastClockQuirk || 0) > 150000 && quiet > 20000 && Math.random() < 0.5) {
+    S.lastClockQuirk = now;                                  // коротка емоція і на годиннику
+    const m = IDLE_CLOCK[Math.floor(Math.random() * IDLE_CLOCK.length)];
+    setFace(m); setTimeout(() => { if (S.face === m && !S.busy && !S.speaking) setFace("idle"); }, 2600);
+  } else {
+    const pool = ["glance", "glance", "hum", "smile", "squint"].concat(quiet > 90000 ? ["yawn", "yawn"] : []);
+    const kind = pool[Math.floor(Math.random() * pool.length)];
+    S.quirk = { kind, dir: Math.random() < 0.5 ? -1 : 1, until: now + ({ hum: 2800, yawn: 1600, glance: 1300 }[kind] || 1500) };
+  }
+  S.nextQuirk = now + 12000 + Math.random() * 22000;
+}
+
+function frame(now) {
+  const f = S.face, level = S.level;
+  // --- цілі для плавних параметрів ---
+  let lx = 80, rx = 160, ey = 100, ew = 46, lh = 72, rh = 72, eyes = "open", mouth = "smile", extra = "", edy = 0;
+  if (f === "listen") { ew = 48; lh = rh = 78 + level * 8; mouth = "ring"; }
+  if (f === "think") { lx = 88; rx = 168; ey = 92; lh = rh = 50; mouth = "line"; extra = "dots"; }
+  if (f === "talk") { mouth = "talk"; }
+  if (f === "happy") { eyes = "happy"; mouth = "grin"; edy = -1.5 + Math.sin(now / 120) * 1.5; }
+  if (f === "confused") { lh = 40; rh = 76; mouth = "slant"; }
+  if (f === "sleep") { eyes = "sleep"; mouth = "tiny"; extra = "z"; }
+  let leye = null;
+  if (f === "wink") { const p = now % 2000; leye = p > 700 && p < 1600 ? "happy" : null; mouth = leye ? "grin" : "smile"; }
+  if (f === "love") { eyes = "heart"; P.pulse = 1 + 0.12 * Math.max(0, Math.sin(now / 1000 * 4 * Math.PI)) ** 2; }
+  if (f === "cool") { eyes = "shades"; mouth = "smirk"; ey = 98; }
+  if (f === "alarm") { ew = 54; lh = rh = 56; mouth = "talk"; extra = "bang"; }
+  // нові емоції: очі з MOOD_LOOK + свій рот
+  const MOUTH = { sad: "frown", angry: "grit", laugh: "laugh", shy: "tiny", star: "grin", dizzy: "wave", sus: "line", wow: "ooh" };
+  const applyLook = (m, withExtra) => { const L = MOOD_LOOK[m]; if (!L) return;
+    if (L.eyes) eyes = L.eyes; if (L.lh) lh = L.lh; if (L.rh) rh = L.rh; if (L.ey) ey = L.ey; if (L.ew) ew = L.ew;
+    if (withExtra && L.extra) extra = L.extra; };
+  if (MOUTH[f]) { applyLook(f, true); mouth = MOUTH[f]; }
+  if (f === "laugh") edy = -3 * Math.abs(Math.sin(Math.PI * now / 400));
+  if (f === "shy" && now - look.mouseT > 1500) { look.tx = -5; look.ty = 5; }
+  if (f === "sus" && now - look.mouseT > 1500) { look.tx = 9 * Math.sign(Math.sin(now / 900)); look.ty = 0; }
+  // говорить з емоцією: очі як у настрою відповіді, рот — промова (сумно, весело, сердито, захоплено…)
+  if (f === "talk" && S.talkMood && MOOD_LOOK[S.talkMood]) applyLook(S.talkMood, ["sad", "angry", "shy", "star"].includes(S.talkMood));
+  // дрібні витівки, коли нудьгує (лише на сторінці)
+  if (f === "idle" && S.quirk && now < S.quirk.until) {
+    const q = S.quirk.kind;
+    if (q === "hum") { extra = "hum"; mouth = "tiny"; }
+    if (q === "yawn") { eyes = "sleep"; mouth = "ooh"; P.ring = 1.4; }
+    if (q === "glance") { look.tx = S.quirk.dir * 11; look.ty = -2; }
+    if (q === "squint") { lh = 26; rh = 60; mouth = "line"; }
+    if (q === "smile") { eyes = "happy"; mouth = "grin"; }
+  }
+  const dancing = !!S.dance || f === "dance";
+  if (dancing) { eyes = "happy"; mouth = "grin"; extra = "notes"; }
+
+  // --- погляд: за мишкою або випадкові «саккади» ---
+  if (now - look.mouseT < 2500 && (f === "idle" || f === "talk" || f === "listen")) { look.tx = look.mx * 9; look.ty = look.my * 5; }
+  else if (now > look.next && !(S.quirk && now < S.quirk.until) && f !== "shy" && f !== "sus") {
+    look.tx = f === "idle" || f === "talk" ? (Math.random() * 2 - 1) * (f === "idle" ? 8 : 4) : 0;
+    look.ty = f === "idle" ? (Math.random() * 2 - 1) * 3 : 0;
+    look.next = now + (f === "talk" ? 900 : 1500) + Math.random() * 2500; }
+  look.x = lerp(look.x, look.tx, 0.2); look.y = lerp(look.y, look.ty, 0.2);
+  P.laugh = Math.abs(Math.sin(Math.PI * now / 400));
+  if (eyes === "star") P.pulse = 1 + 0.08 * Math.sin(2 * Math.PI * now / 600);
+  if (f === "angry") look.x += 1.2 * Math.sin(2 * Math.PI * now / 250);
+
+  // --- кліпання ---
+  let bk = 1;
+  if ((eyes === "open" || eyes === "sad" || eyes === "angry") && f !== "think") {
+    if (now > blink.next) { blink.t0 = now; blink.next = now + 2200 + Math.random() * 3800 + (Math.random() < 0.15 ? -1800 : 0); }
+    const p = (now - blink.t0) / blink.dur; if (p >= 0 && p < 1) bk = Math.max(0.08, Math.abs(Math.cos(p * Math.PI)));
+  }
+
+  lip.update(now);
+  P.lx = lerp(P.lx, lx, 0.32); P.rx = lerp(P.rx, rx, 0.32); P.ey = lerp(P.ey, ey + edy, 0.38); P.ew = lerp(P.ew, ew, 0.32);
+  P.lh = lerp(P.lh, lh, 0.35); P.rh = lerp(P.rh, rh, 0.35); P.mo = lip.v;
+  P.ring = lerp(P.ring, Math.min(1.6, level * 3 + (Math.sin(now / 200) + 1) * 0.25), 0.4);
+  P.slant = (Math.sin(now / 220) + 1) / 2;
+  if (f === "alarm" && !S.speaking) P.mo = 0.7 + 0.3 * Math.sin(now / 1000 * 8 * Math.PI);
+
+  // --- сцена: обличчя ↔ картка погоди (той самий перехід, що й на годиннику) ---
+  const dt = Math.min(0.05, (now - (scene.last || now)) / 1000); scene.last = now;
+  const wantCard = ["card", "weather", "forecast"].includes(S.screen) && S.card && !S.busy && !S.speaking
+                   && (f === "idle" || f === "happy" || f === "sleep");
+  scene.t = Math.max(0, Math.min(SCENE_END, scene.t + (wantCard ? dt : -dt * 1.6)));
+  const other = S.screen !== "avatar" && SCREEN_UA[S.screen];
+  $("stateBadge").textContent = other && !wantCard ? `${FACE_UA[f] || f} · на годиннику: ${other}` : (scene.t > 0.3 ? ({ crypto: "курс", fx: "курси НБУ" }[S.card && S.card.kind] || "прогноз погоди") : FACE_UA[f] || f);
+
+  // --- малюємо ---
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(K, 0, 0, K, 0, Math.sin(now / 1600) * 1.2 * K);   // ледь помітне «дихання»
+  ctx.fillStyle = WHITE; ctx.strokeStyle = WHITE; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.shadowColor = "rgba(255,255,255,.5)"; ctx.shadowBlur = 12 * K;
+  if (scene.t <= 0) {
+    if (dancing) {                     // у такт музиці: підскок на кожну долю, погойдування й нахил за дві
+      const beatT = S.dance && actx ? Math.max(0, (actx.currentTime - S.dance.t0) / S.dance.beat) : now / 500;
+      const p = beatT % 1, bounce = -10 * Math.sin(Math.PI * p) ** 2, sway = 10 * Math.sin(Math.PI * beatT);
+      ctx.translate(120 + sway, 120 + bounce); ctx.rotate(0.1 * Math.sin(Math.PI * beatT)); ctx.translate(-120, -120);
+    }
+    if (eyes === "shades") shades(P.lx + look.x, P.rx + look.x, P.ey + look.y, now);
+    else {
+      drawEye(P.lx + look.x, P.ey + look.y, P.ew, P.lh * bk, leye || eyes, -1, now);
+      drawEye(P.rx + look.x, P.ey + look.y, P.ew, P.rh * bk, eyes, 1, now);
+    }
+    drawMouth(mouth);
+    drawExtra(extra, dancing && S.dance && actx ? (actx.currentTime - S.dance.t0) * 1000 : now);
+  } else {
+    drawScene(scene.t, now);
+  }
+  ctx.shadowBlur = 0;
+
+  // автосон після 5 хв тиші
+  if (!S.busy && !S.speaking && f === "idle" && now - S.lastActivity > 300000) setFace("sleep");
+  idleLife(now, f);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ======================================================================
+// Голос: нейронний (сервер, edge-tts — природний) або голос браузера (запасний)
+// ======================================================================
+let voices = [], savedVoice = store.get("voice2", ""), voiceSel = "";
+const neuralList = () => (S.status && S.status.tts === "neural") ? (S.status.voices || {}) : {};
+const neuralVoice = () => voiceSel.startsWith("n:") ? voiceSel.slice(2) : null;
+const browserVoice = () => voiceSel.startsWith("b:") ? voices.find(v => v.name === voiceSel.slice(2)) || null : null;
+
+function loadVoices() {
+  voices = speechSynthesis.getVoices();
+  const sel = $("voice"), neural = neuralList();
+  const uk = voices.filter(v => /^uk/i.test(v.lang));
+  sel.innerHTML = "";
+  const group = (label, items) => {
+    if (!items.length) return;
+    const g = document.createElement("optgroup"); g.label = label;
+    items.forEach(([val, txt]) => { const o = document.createElement("option"); o.value = val; o.textContent = txt; g.appendChild(o); });
+    sel.appendChild(g);
+  };
+  const el = (S.status && S.status.el_voices) || [];
+  // вбудовані голоси — безкоштовні; голоси з бібліотеки через API лише з підпискою ElevenLabs
+  const elName = v => v.name.split(" - ")[0] + (/^(uk|ukrainian)$/i.test(v.lang) ? " 🇺🇦" : "")
+                      + (v.paid ? " (лише з підпискою)" : v.premade ? "" : " ⭐");
+  group("ElevenLabs — вбудовані (безкоштовно)", el.filter(v => v.premade).map(v => ["n:el:" + v.id, elName(v)]));
+  group("ElevenLabs — з бібліотеки", el.filter(v => !v.premade).map(v => ["n:el:" + v.id, elName(v)]));
+  group("Microsoft — нейронні", Object.entries(neural).map(([id, nm]) => ["n:" + id, nm]));
+  group("Голоси браузера", (uk.length ? uk : voices).map(v =>
+    ["b:" + v.name, `${v.name.replace(/^Microsoft /, "").replace(/ Online \(Natural\)/, " ✦")} (${v.lang})`]));
+  const opts = [...sel.querySelectorAll("option")].map(o => o.value);
+  const bestUk = uk.find(v => /Natural|Online/i.test(v.name)) || uk[0];
+  const def = (el.length || Object.keys(neural).length) ? "n:" + (S.status.default_voice || Object.keys(neural)[0])
+            : bestUk ? "b:" + bestUk.name : (opts[0] || "");
+  voiceSel = opts.includes(savedVoice) ? savedVoice : (opts.includes(def) ? def : opts[0] || "");
+  sel.value = voiceSel;
+  $("voiceWarn").textContent = (el.length || Object.keys(neural).length || uk.length) ? ""
+    : "⚠ немає українського голосу — встанови edge-tts (pip install edge-tts) і перезапусти сервер";
+}
+speechSynthesis.onvoiceschanged = loadVoices; loadVoices();
+$("voice").onchange = e => { savedVoice = voiceSel = e.target.value; store.set("voice2", voiceSel); preview(); };
+$("rate").value = store.get("rate", 15);
+$("pitch").value = store.get("pitch", 30);
+$("rate").onchange = e => { store.set("rate", +e.target.value); preview(); };
+$("pitch").onchange = e => { store.set("pitch", +e.target.value); preview(); };
+function preview() { if (!S.busy && !S.speaking && !$("start")) reply({ reply: "Ось так я тепер говорю.", mood: "happy" }); }
+
+// --- звук через Web Audio: так видно справжню гучність, і рот рухається в такт словам ---
+let actx = null, an = null, abuf = null;
+function audioCtx() {
+  if (!actx) {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    an = actx.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0.15;
+    an.connect(actx.destination); abuf = new Float32Array(an.fftSize);
+  }
+  if (actx.state === "suspended") actx.resume();
+  return actx;
+}
+function audioLevel() {
+  if (!an) return 0;
+  an.getFloatTimeDomainData(abuf); let s = 0; for (const v of abuf) s += v * v;
+  return Math.sqrt(s / abuf.length);
+}
+
+function splitSentences(text) {
+  const parts = text.match(/[^.!?…]+[.!?…]*\s*/g) || [text];
+  const out = [];
+  for (const p of parts) { if (out.length && (out[out.length - 1] + p).length < 140) out[out.length - 1] += p; else out.push(p); }
+  return out.map(s => s.trim()).filter(Boolean);
+}
+
+function showSay(text, upto) {
+  const el = $("say");
+  if (upto == null || upto >= text.length) { el.textContent = text; return; }
+  el.innerHTML = ""; el.append(text.slice(0, upto));
+  const d = document.createElement("span"); d.className = "dim"; d.textContent = text.slice(upto); el.append(d);
+}
+
+// темп і тон нейронного голосу (повзунки під обличчям)
+function voiceParams() {
+  return { voice: neuralVoice(), rate: +$("rate").value, pitch: +$("pitch").value };
+}
+
+async function say(text, r = {}) {
+  if (!text) return;
+  S.sayingText = text;                 // що Кубик зараз каже — щоб відрізнити своє відлуння від тебе
+  if (neuralVoice()) {
+    let id = r.tts;
+    if (!id) { try { id = (await api("/api/say", { text, ...voiceParams() })).tts; } catch { id = null; } }
+    if (id) {
+      try { await playStream(id, text); return; } catch (e) { console.warn("нейронний голос не програвся", e); }
+    }
+  }
+  await sayBrowser(text);
+}
+
+// Звук іде потоком (/api/tts/<id>.mp3): грає з першого шматка, не чекаючи всього синтезу.
+let audioEl = null;
+function audioElement() {
+  if (!audioEl) {
+    audioEl = new Audio(); audioEl.preload = "auto";
+    audioCtx().createMediaElementSource(audioEl).connect(an);   // через аналізатор — рот за гучністю
+  }
+  return audioEl;
+}
+
+function playStream(id, text) {
+  const a = audioElement(); audioCtx();
+  let marks = null;   // де в тексті закінчується кожне слово — для субтитрів
+  fetch(`/api/tts/${id}.json`).then(x => x.json()).then(j => {
+    let pos = 0;
+    marks = (j.words || []).map(w => { const i = text.indexOf(w.t, pos); if (i >= 0) pos = i + w.t.length; return { o: w.o / 1000, end: pos }; });
+    if (!marks.length) showSay(text);   // голос без часу слів (ElevenLabs) — показуємо текст цілком
+  }).catch(() => {});
+  return new Promise((resolve, reject) => {
+    let started = false, over = false, wd = null;
+    const finish = ok => {
+      if (over) return; over = true; clearInterval(wd);
+      a.onplaying = a.onended = a.onerror = null; S.speaking = false; S.audioVoice = false; S.stopSpeaking = null; showSay(text);
+      if (!ok && !started) { try { a.pause(); a.removeAttribute("src"); a.load(); } catch {} }
+      ok || started ? resolve() : reject(new Error("audio"));
+    };
+    // сторож: звук не стартував за 12 с, або «застиг» (потік обірвався, браузер приспав звук) — не чекаємо вічно,
+    // інакше Кубик лишається «у промові» й сприймає все почуте як власне відлуння
+    const t0 = performance.now(), cap = 10000 + text.length * 130;
+    let lastT = -1, lastMove = t0;
+    wd = setInterval(() => {
+      const now = performance.now();
+      if (!started) { if (now - t0 > 12000) { console.warn("голос не стартував"); finish(false); } return; }
+      if (a.currentTime !== lastT) { lastT = a.currentTime; lastMove = now; }
+      if (now - lastMove > 5000 || now - t0 > cap) { console.warn("голос застиг — продовжую слухати"); try { a.pause(); } catch {} finish(true); }
+    }, 500);
+    S.stopSpeaking = () => { try { a.pause(); a.removeAttribute("src"); a.load(); } catch {} finish(true); };   // перебили
+    const tick = () => {
+      if (!S.speaking) return;
+      if (marks && marks.length) { let upto = 0; for (const m of marks) if (m.o <= a.currentTime) upto = m.end; showSay(text, upto); }
+      requestAnimationFrame(tick);
+    };
+    a.onplaying = () => { if (started) return; started = true; S.speaking = true; S.audioVoice = true; setFace("talk");
+      showSay(text, marks && !marks.length ? undefined : 0); tick(); };
+    a.onended = () => finish(true);
+    a.onerror = () => finish(false);
+    if (window.MediaSource && MediaSource.isTypeSupported("audio/mpeg")) {
+      // MediaSource: віддаємо плеєру кожен шматок mp3, щойно він прийшов, — звук стартує майже одразу
+      const ms = new MediaSource();
+      a.src = URL.createObjectURL(ms);
+      ms.addEventListener("sourceopen", async () => {
+        try {
+          const sb = ms.addSourceBuffer("audio/mpeg"), queue = [];
+          let ended = false, first = true;
+          const pump = () => {
+            if (sb.updating) return;
+            if (queue.length) sb.appendBuffer(queue.shift());
+            else if (ended && ms.readyState === "open") ms.endOfStream();
+          };
+          sb.addEventListener("updateend", pump);
+          const resp = await fetch(`/api/tts/${id}.mp3`);
+          if (!resp.ok) throw new Error(resp.status);
+          const reader = resp.body.getReader();
+          for (;;) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            queue.push(value); pump();
+            if (first) { first = false; a.play().catch(() => finish(false)); }
+          }
+          ended = true; pump();
+          if (first) finish(false);
+        } catch { finish(false); }
+      }, { once: true });
+    } else {
+      a.src = `/api/tts/${id}.mp3`;
+      a.play().catch(() => finish(false));
+    }
+  });
+}
+
+function sayBrowser(text) {
+  return new Promise(resolve => {
+    speechSynthesis.cancel();
+    const parts = splitSentences(text), bv = browserVoice() || voices.find(v => /^uk/i.test(v.lang)) || null;
+    let i = 0, offset = 0, gotBoundary = false;
+    S.speaking = true; setFace("talk"); showSay(text, 0);
+    setTimeout(() => { if (!gotBoundary && S.speaking) showSay(text); }, 700);
+    let over = false;
+    const done = () => { if (over) return; over = true; S.speaking = false; S.stopSpeaking = null; showSay(text); resolve(); };
+    S.stopSpeaking = () => { i = parts.length; speechSynthesis.cancel(); done(); };   // перебили
+    const next = () => {
+      if (over) return;
+      if (i >= parts.length) return done();
+      const part = parts[i++], base = offset; offset += part.length + 1;
+      const u = new SpeechSynthesisUtterance(part);
+      u.lang = "uk-UA"; if (bv) u.voice = bv; u.rate = 1; u.pitch = 1;
+      let finished = false;
+      const fin = () => { if (finished) return; finished = true; clearTimeout(guard); next(); };
+      const guard = setTimeout(fin, 2500 + part.length * 110);       // Chrome інколи «губить» onend
+      u.onboundary = e => { gotBoundary = true; lip.kick(); showSay(text, base + (e.charIndex || 0) + (e.charLength || 0)); };
+      u.onend = fin; u.onerror = fin;
+      speechSynthesis.speak(u);
+    };
+    next();
+  });
+}
+
+// ======================================================================
+// Слух (розпізнавання)
+// ======================================================================
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, recActive = false, listenIdle = null, recTimer = null, recFails = 0, recStarted = 0;
+const R = { at: 0, resultAt: 0, heard: 0, tick: 0, recycledAt: 0 };   // стан слуху для сторожа
+
+// Мікрофон слухає завжди, навіть коли Кубик говорить, — щоб його можна було перебити.
+function startRec() {
+  clearTimeout(recTimer); recTimer = null;
+  if (!SR || recActive || !S.listening) return;
+  try { rec.start(); recActive = true; recStarted = R.at = performance.now(); }
+  catch (e) { if (e && e.name === "InvalidStateError") recActive = true; else scheduleRec(1000); }
+}
+function scheduleRec(ms) { clearTimeout(recTimer); recTimer = S.listening ? setTimeout(startRec, ms) : null; }
+function stopRec() { clearTimeout(recTimer); recTimer = null; if (rec && recActive) { try { rec.abort(); } catch {} recActive = false; } }
+function recycleRec(why) {                       // «зависла» сесія розпізнавання — перезапуск (onend запустить знову)
+  console.info("слух: перезапуск —", why);
+  R.recycledAt = performance.now();
+  if (rec && recActive) { try { rec.abort(); } catch { recActive = false; startRec(); } } else startRec();
+}
+function recNote(msg) {                          // проблема зі слухом — жовта кнопка й підказка
+  $("mic").classList.toggle("warn", !!msg);
+  $("mic").title = msg ? "Слух: " + msg : "Слухати (пробіл)";
+  if (msg && !S.busy && !S.speaking) $("say").textContent = msg;
+}
+
+// ---------------------------------------------------------------------------
+// Перебивання. Поки Кубик говорить, мікрофон чує й колонки, тож відсіюємо відлуння:
+// почуте, що збігається з його ж фразою, — це він сам; перебиває лише інша мова,
+// коли мікрофон (з ехопоглинанням) справді чує голос, або слово «стоп».
+// ---------------------------------------------------------------------------
+const STOP_RE = /^(стоп|досить|зачекай|почекай|тихо|стій|хвилинку|хватит|замовкни)$/;
+const wordsOf = s => (s || "").toLowerCase().replace(/[’'ʼ]/g, "").replace(/(\d)\s+(?=\d)/g, "$1").match(/[a-zа-яіїєґ0-9]+/g) || [];
+function ownWords() { return new Set(wordsOf(S.sayingText)); }
+function isEcho(heard) {
+  const own = ownWords(), w = wordsOf(heard);
+  if (!w.length) return true;
+  return w.filter(x => own.has(x)).length / w.length >= 0.5;
+}
+function wantsBargeIn(heard) {
+  const own = ownWords(), fresh = wordsOf(heard).filter(x => !own.has(x));
+  if (fresh.some(x => STOP_RE.test(x) || nameRe().test(x))) return true;   // «стоп», «зачекай», імʼя — одразу
+  if (isEcho(heard)) return false;
+  return fresh.length >= 2 && performance.now() - S.voiceAt < 1500; // нові слова + мікрофон чує живий голос
+}
+function stripEcho(heard) {                                         // «…доларів стоп покажи погоду» → «стоп покажи погоду»
+  const own = ownWords(), w = heard.trim().split(/\s+/);
+  while (w.length > 1 && own.has(wordsOf(w[0])[0])) w.shift();
+  return w.join(" ");
+}
+function interrupt() {
+  if (!S.speaking && !S.dance) return;
+  S.interrupted = true;
+  try { if (S.stopSpeaking) S.stopSpeaking(); } catch {}
+  speechSynthesis.cancel();
+  stopDance();
+  setFace("listen");
+}
+
+if (SR) {
+  rec = new SR(); rec.lang = "uk-UA"; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+  rec.onstart = () => { recActive = true; R.at = performance.now(); R.recycledAt = 0; recNote(""); };
+  rec.onaudiostart = rec.onsoundstart = () => { R.at = performance.now(); };
+  rec.onspeechstart = () => { R.at = performance.now(); if (!S.busy) { wakeUp(); setFace("listen"); } };
+  rec.onresult = e => {
+    R.at = R.resultAt = performance.now(); R.heard = 0; recFails = 0;
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i], t = r[0].transcript;
+      if (r.isFinal) {
+        if (S.speaking || S.dance) {                 // Кубик говорить / танцює: луна чи перебивання?
+          if (wantsBargeIn(t)) { S.pendingText = stripEcho(t); interrupt(); }
+          return;
+        }
+        if (S.busy) { if (!isEcho(t)) S.pendingText = t; return; }   // ще думає / щойно перебили — виконаємо потім
+        handleText(t); return;
+      }
+      interim += t;
+    }
+    if (interim && (S.speaking || S.dance)) {         // перебиваємо вже на півслові, не чекаючи кінця фрази
+      if (wantsBargeIn(interim)) interrupt();
+      return;
+    }
+    if (interim && !S.busy) {
+      wakeUp(); if (S.face !== "listen") setFace("listen");
+      $("you").innerHTML = ""; const b = document.createElement("b"); b.textContent = "Ти: "; $("you").append(b, interim + "…");
+      clearTimeout(listenIdle); listenIdle = setTimeout(() => { if (S.face === "listen" && !S.busy) setFace("idle"); }, 4000);
+    }
+  };
+  // Раніше будь-яка помилка мікрофона вимикала слух назавжди (до перезавантаження сторінки).
+  // Тепер вимикаємо лише якщо доступ справді заборонено, решту — пробуємо знову з паузою.
+  rec.onerror = e => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") micDenied();
+    else if (e.error === "network") recNote("немає звʼязку з сервісом розпізнавання — пробую ще");
+    else if (e.error === "audio-capture") recNote("мікрофон зайнятий іншою програмою чи відключений — пробую ще");
+  };
+  rec.onend = () => {
+    recActive = false; R.recycledAt = 0;
+    const lived = performance.now() - recStarted;
+    recFails = lived < 2000 ? Math.min(recFails + 1, 5) : 0;           // швидкі збої поспіль — довша пауза
+    if (S.listening) scheduleRec(recFails ? Math.min(5000, 300 * 2 ** recFails) : 150);
+  };
+} else {
+  $("say").textContent = "Цей браузер не розпізнає мову — відкрий у Microsoft Edge або Chrome. Команди можна писати текстом.";
+}
+async function micDenied() {
+  let state = "prompt";
+  try { state = (await navigator.permissions.query({ name: "microphone" })).state; } catch {}
+  if (state === "denied") { setListening(false); recNote(""); $("say").textContent = "Немає доступу до мікрофона — дозволь його в адресному рядку."; }
+  else recNote("браузер на мить не дав мікрофон — пробую ще");
+}
+
+// Сторож слуху (раз на секунду): перезапускає розпізнавання, якщо воно зупинилось чи «зависло»,
+// і знімає «зайнятість», якщо щось пішло не так, — щоб Кубик ніколи не переставав слухати.
+setInterval(() => {
+  const now = performance.now(), dt = Math.min(2000, now - (R.tick || now)); R.tick = now;
+  if (S.busy) { S.busySince = S.busySince || now;
+    if (now - S.busySince > 90000) { console.warn("Кубик завис у «зайнятий» — скидаю");
+      try { if (S.stopSpeaking) S.stopSpeaking(); } catch {} speechSynthesis.cancel();
+      S.busy = S.speaking = false; S.busySince = 0; setFace("idle"); } }
+  else S.busySince = 0;
+  if (!SR || !S.listening) return;
+  if (!meter && now > (S.meterRetry || 0)) { S.meterRetry = now + 10000; startMeter(); }
+  if (!recActive) { if (!recTimer) startRec(); return; }
+  if (R.recycledAt && now - R.recycledAt > 3000) { recActive = false; R.recycledAt = 0; startRec(); return; }   // abort не завершився
+  // мікрофон чує голос, а тексту немає вже 7 с — сесія «оглухла»
+  if (!S.speaking && now - (S.voiceAt || 0) < 700) R.heard += dt;
+  if (now - R.resultAt < 1500) R.heard = 0;
+  if (R.heard > 7000) { R.heard = 0; recycleRec("чую голос, але немає тексту"); return; }
+  // довго жодної події — освіжаємо сесію (Chrome інколи тихо засинає)
+  if (now - R.at > 45000 && now - (S.voiceAt || 0) > 3000) { R.at = now; recycleRec("давно тиша"); }
+}, 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S.listening && !recActive) startRec(); });
+
+// рівень гучності мікрофона — щоб ротик «ловив» голос, поки Кубик слухає
+let meter = null;
+async function startMeter() {
+  if (meter || !navigator.mediaDevices) return;
+  try {
+    meter = { pending: true };
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    const ac = new AudioContext(), src = ac.createMediaStreamSource(stream), an = ac.createAnalyser();
+    an.fftSize = 512; src.connect(an); const buf = new Float32Array(an.fftSize); const me = meter = { ac, stream };
+    stream.getAudioTracks().forEach(tr => tr.onended = () => { if (meter === me) meter = null; try { ac.close(); } catch {} });  // мікрофон відʼєднали
+    const tick = () => { if (meter !== me) return; if (ac.state === "suspended") ac.resume();
+      an.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v;
+      const rms = Math.sqrt(s / buf.length), lvl = Math.min(1, rms * 9);
+      if (lvl > 0.2) S.voiceAt = performance.now();            // мікрофон з ехопоглинанням чує живий голос
+      S.level = lerp(S.level, S.listening && !S.speaking ? lvl : 0, 0.3); requestAnimationFrame(tick); };
+    tick();
+  } catch { meter = null; }
+}
+
+function setListening(on) {
+  if (on && S.status && S.status.voice_mode) {      // Джарвіс уже слухає мікрофон сам — двоє «вух» дублювали б відповіді
+    on = false; $("say").textContent = `${S.name} слухає мікрофон сам, без браузера. Цю сторінку можна закрити.`;
+  }
+  S.listening = on; $("mic").classList.toggle("live", on);
+  if (on) { startMeter(); startRec(); } else { stopRec(); if (S.face === "listen") setFace("idle"); }
+}
+
+function wakeUp() { S.lastActivity = performance.now(); if (S.face === "sleep") setFace("idle"); }
+
+// ======================================================================
+// Танець: власний синтезований біт 120 уд/хв (Am–F–C–G), Кубик рухається в такт
+// ======================================================================
+let music = null;
+function startDance(seconds = 16) {
+  const ac = audioCtx(); stopDance();
+  const out = ac.createGain(); out.gain.value = 0.22; out.connect(ac.destination);
+  const beat = 0.5, bars = Math.max(1, Math.round(seconds / (4 * beat))), t0 = ac.currentTime + 0.12, srcs = [];
+  const noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.4, ac.sampleRate);
+  noiseBuf.getChannelData(0).forEach((_, i, d) => { d[i] = Math.random() * 2 - 1; });
+  const env = (g, t, a, peak, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+  const kick = t => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.18);
+    env(g, t, 0.004, 1, 0.3); o.connect(g).connect(out); o.start(t); o.stop(t + 0.4); srcs.push(o);
+  };
+  const noise = (t, hp, peak, d) => {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noiseBuf; f.type = "highpass"; f.frequency.value = hp;
+    env(g, t, 0.002, peak, d); s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + d + 0.05); srcs.push(s);
+  };
+  const tone = (t, midi, type, peak, d, cutoff) => {
+    const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+    o.type = type; o.frequency.value = 440 * 2 ** ((midi - 69) / 12); f.type = "lowpass"; f.frequency.value = cutoff;
+    env(g, t, 0.01, peak, d); o.connect(f).connect(g).connect(out); o.start(t); o.stop(t + d + 0.05); srcs.push(o);
+  };
+  const prog = [[45, 69, 72, 76], [41, 69, 72, 77], [48, 67, 72, 76], [43, 67, 71, 74]];   // Am F C G
+  const arp = [0, 1, 2, 1, 0, 2, 1, 2];
+  for (let bar = 0; bar < bars; bar++) {
+    const [root, ...ch] = prog[bar % 4];
+    for (let b = 0; b < 4; b++) {
+      const t = t0 + (bar * 4 + b) * beat;
+      kick(t);
+      if (b % 2 === 1) noise(t, 1200, 0.45, 0.16);               // клап на 2 і 4
+      noise(t + beat / 2, 7000, 0.18, 0.04);                     // хай-хет на слабку
+      tone(t, root, "sawtooth", 0.32, beat * 0.42, 500);          // бас
+      tone(t + beat / 2, root + 12, "sawtooth", 0.22, beat * 0.36, 650);
+      for (let k = 0; k < 2; k++) {                               // арпеджіо восьмими
+        const step = (b * 2 + k) % arp.length, n = ch[arp[step]] + (bar % 2 && b === 3 ? 2 : 0);
+        tone(t + k * beat / 2, n, "triangle", 0.11, beat * 0.4, 3200);
+      }
+    }
+  }
+  music = { out, srcs };
+  S.dance = { t0, beat, until: t0 + bars * 4 * beat };
+}
+function stopDance() {
+  if (music && actx) {
+    music.out.gain.setTargetAtTime(0, actx.currentTime, 0.05);
+    music.srcs.forEach(s => { try { s.stop(actx.currentTime + 0.25); } catch {} });
+  }
+  music = null; S.dance = null;
+}
+async function dance(seconds = 16) {
+  setFace("dance");                      // годинник теж танцює (kb_dance.gif)
+  startDance(seconds);
+  await new Promise(res => { const tick = () => (!S.dance || actx.currentTime >= S.dance.until) ? res() : setTimeout(tick, 100); tick(); });
+  stopDance();
+}
+// клік по обличчю: під час промови — перебити; інакше — Кубик реагує (лоскотно, соромно, а від частих кліків — голова обертом)
+const POKES = [["Хі-хі, лоскотно!", "laugh"], ["Ой, ти чого?", "shy"], ["Агов!", "wow"], ["Я тебе бачу!", "wink"], ["Мур!", "love"]];
+let pokes = [];
+$("face").addEventListener("click", () => {
+  if (S.speaking || S.dance) return interrupt();
+  if (S.busy || $("start")) return;
+  const now = performance.now(); pokes = pokes.filter(t => now - t < 2500).concat(now); wakeUp();
+  if (pokes.length >= 4) { pokes = []; return reply({ reply: "Ой-ой, голова обертом!", mood: "dizzy" }); }
+  if (pokes.length > 1) return;                  // між кліками — лише міміка, без слів
+  const [text, mood] = POKES[Math.floor(Math.random() * POKES.length)];
+  reply({ reply: text, mood });
+});
+
+// ======================================================================
+// Таймери й дзвінок
+// ======================================================================
+function chime() {                       // «дзень-дзень»: два м'які дзвіночки
+  const ac = audioCtx(), t = ac.currentTime + 0.02;
+  [[88, 0], [84, 0.22], [88, 0.6], [84, 0.82]].forEach(([n, dt]) => {
+    [1, 2.01, 3.02].forEach((h, i) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = 440 * 2 ** ((n - 69) / 12) * h;
+      g.gain.setValueAtTime(0.0001, t + dt); g.gain.exponentialRampToValueAtTime(0.18 / (i + 1), t + dt + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dt + 1.1);
+      o.connect(g).connect(ac.destination); o.start(t + dt); o.stop(t + dt + 1.2);
+    });
+  });
+}
+const sleepMs = ms => new Promise(r => setTimeout(r, ms));
+async function ringAlert(a) {
+  if (S.ringing) return;
+  S.ringing = true;
+  while (S.busy || S.speaking) await sleepMs(300);
+  stopDance(); chime(); await sleepMs(1300);
+  await reply({ reply: a.text, mood: "alarm" });
+  chime();
+  setTimeout(() => { api("/api/ack", {}).catch(() => {}); if (S.face === "alarm") setFace("idle"); S.ringing = false; }, 5000);
+}
+function fmtLeft(s) { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; }
+function renderTimers(list) {
+  const el = $("timers"); el.innerHTML = "";
+  (list || []).forEach(t => {
+    const c = document.createElement("span"); c.className = "chip";
+    const icon = t.kind === "alarm" ? "⏰" : t.kind === "reminder" ? "🔔" : "⏱";
+    const b = document.createElement("b"); b.textContent = fmtLeft(t.left);
+    c.append(`${icon} ${t.label} · `, b); el.append(c);
+  });
+}
+
+// ======================================================================
+// Обробка команди
+// ======================================================================
+function nameStem() { return S.name.toLowerCase().slice(0, Math.max(4, S.name.length - 2)); }
+// як розпізнавання може записати імʼя: «Джарвіс», «Джарвис», «Jarvis», «Джервіс»…
+function nameRe() { return new RegExp(`^(${nameStem()}|джарв|джерв|жарв|jarvis|кубик)`, "i"); }
+
+async function handleText(raw) {
+  let text = (raw || "").trim();
+  if (!text || S.busy) return;
+  if ($("wake").checked) {
+    // імʼя на початку чи посеред фрази («Джарвіс, відкрий телеграм», «увімкни музику, Джарвіс»)
+    const low = text.toLowerCase(), hit = low.match(new RegExp(`(^|[ ,.!?])(${nameStem()}|джарв|джерв|жарв|jarvis|кубик)`, "i")),
+          i = hit ? hit.index + hit[1].length : -1;
+    if (i < 0) { if (S.face === "listen") setFace("idle"); return; }
+    text = (text.slice(0, i) + text.slice(i).replace(/^\S+[,!]?\s*/, "")).trim();
+    if (!text) { await reply({ reply: "Так? Я слухаю!", mood: "happy" }); return; }
+  }
+  wakeUp(); S.busy = true; clearTimeout(listenIdle);      // мікрофон не вимикаємо — можна перебити
+  $("you").innerHTML = ""; const b = document.createElement("b"); b.textContent = "Ти: "; $("you").append(b, text);
+  $("say").textContent = ""; setFace("think");
+  let r;
+  try { r = await api("/api/command", { text, ...voiceParams() }, 60000); }
+  catch (e) { r = e && e.name === "AbortError"
+    ? { reply: "Ой, я задумався надто довго. Спробуй ще раз.", mood: "dizzy" }
+    : { reply: "Мій сервер не відповідає. Перевір, чи запущено server.py.", mood: "confused" }; }
+  await reply(r);
+}
+
+// Скільки тримати емоцію після промови, мс (далі — спокій)
+const MOOD_HOLD = { happy: 2200, confused: 2200, wink: 4000, love: 4500, cool: 5000, alarm: 3000, sad: 4500, angry: 3500,
+  laugh: 3200, shy: 4000, star: 3800, dizzy: 3800, sus: 3500, wow: 2800 };
+const EMO_SHOW = ["happy", "laugh", "wow", "star", "love", "shy", "wink", "cool", "sus", "confused", "sad", "angry", "dizzy", "sleep"];
+
+async function reply(r) {
+  try { await replyInner(r); }
+  catch (e) {                                    // будь-що пішло не так — не лишаємо Кубика «зайнятим» назавжди
+    console.warn("відповідь зламалась", e);
+    S.busy = S.speaking = false; S.talkMood = null; S.lastActivity = performance.now(); setFace("idle");
+  }
+}
+
+async function replyInner(r) {
+  S.busy = true; S.interrupted = false;          // pendingText не чистимо: могли сказати щось, поки Кубик думав
+  if (r.card) S.card = r.card;
+  if ((r.actions || []).includes("show:avatar")) setScreen("avatar");   // обличчя повертається вже під час «Я тут!»
+  if ((r.actions || []).includes("stop")) stopDance();
+  S.talkMood = r.mood || null;                   // говорить уже з емоцією: сумні, веселі, сердиті очі
+  await say(r.reply, r);
+  S.talkMood = null;
+  if (!S.interrupted && r.after === "dance") {   // танець — на сторінці (музика) і на годиннику
+    await dance(16);
+    r = { ...r, mood: "happy" };
+  }
+  if (!S.interrupted && r.after === "emotions") { // «покажи емоції» — парад облич (і на годиннику)
+    for (const m of EMO_SHOW) { if (S.interrupted) break; setFace(m); $("say").textContent = FACE_UA[m]; await sleepMs(1700); }
+    r = { ...r, mood: "happy", after: "" };
+  }
+  if (S.interrupted) {               // перебили — без картки й танцю, одразу слухаємо / виконуємо нову команду
+    S.interrupted = false; S.busy = false; S.lastActivity = performance.now();
+    setFace("listen");
+    const next = S.pendingText; S.pendingText = null;
+    if (next) handleText(next);
+    else listenIdle = setTimeout(() => { if (S.face === "listen" && !S.busy) setFace("idle"); }, 5000);
+    return;
+  }
+  if (r.after && r.after !== "dance") {          // після промови — інший екран, з анімацією зникнення
+    setScreen(r.after);
+    api("/api/show", { screen: r.after }).catch(() => {});
+  }
+  const mood = r.mood || "idle";
+  setFace(mood);
+  const holdMs = MOOD_HOLD[mood];
+  if (holdMs) setTimeout(() => { if (!S.busy && !S.speaking && !S.ringing && S.face === mood) setFace("idle"); }, holdMs);
+  S.busy = false; S.lastActivity = performance.now();
+  if (S.listening) setTimeout(startRec, 300);
+  const next = S.pendingText; S.pendingText = null;     // сказав щось, поки Кубик думав, — виконуємо зараз
+  if (next && !isEcho(next)) handleText(next);
+}
+
+$("form").onsubmit = e => {
+  e.preventDefault(); const v = $("txt").value; $("txt").value = "";
+  if (S.speaking || S.dance) { S.pendingText = v; interrupt(); } else handleText(v);   // написав, поки говорить, — теж перебиває
+};
+$("mic").onclick = () => setListening(!S.listening);
+$("wake").checked = store.get("wake", false);
+$("wake").onchange = e => store.set("wake", e.target.checked);
+addEventListener("keydown", e => {
+  if (e.code === "Escape") { interrupt(); return; }       // Esc — замовкнути
+  if (e.code === "Space" && document.activeElement !== $("txt") && !e.repeat) {
+    e.preventDefault();
+    if (S.speaking || S.dance) interrupt(); else setListening(!S.listening);   // пробіл під час промови — перебити
+  }
+});
+
+$("start").onclick = async () => {
+  audioCtx();                       // звук дозволено лише після кліку
+  $("start").remove();
+  setListening(true);
+  await reply({ reply: `Привіт! Я ${S.name}. Кажи команди — я слухаю.`, mood: "happy" });
+};
+
+// ======================================================================
+// Статус годинника і мозку
+// ======================================================================
+async function poll() {
+  try {
+    const s = await api("/api/status"); S.status = s;
+    const vsig = s.tts + ":" + (s.el_voices || []).length;          // голоси ElevenLabs можуть підвантажитись пізніше
+    if (vsig !== S.ttsSeen) { S.ttsSeen = vsig; loadVoices(); }
+    if (performance.now() > S.screenLockUntil) S.screen = s.screen;   // не перебиваємо щойно змінений екран
+    if (s.card) S.card = s.card;
+    renderTimers(s.timers);
+    const al = (s.alerts || [])[0];                    // спрацював таймер — дзвонимо (лише після першого кліку)
+    if (al && al.id !== S.lastAlert && !$("start")) { S.lastAlert = al.id; ringAlert(al); }
+    if (s.name && s.name !== S.name) { S.name = s.name; $("title").textContent = s.name; document.title = s.name; }
+    if (s.voice_mode && S.listening) setListening(false);
+    $("devDot").className = "dot " + (s.online ? "on" : "off");
+    $("devTxt").textContent = s.online ? `годинник ${s.device}` : `годинник ${s.device} — немає звʼязку`;
+    $("brainChip").textContent = s.mode === "ai" ? `🧠 ${s.ai_name}` : "⚙ локальні команди";
+    $("brainChip").title = s.ai_available ? "Натисни, щоб перемкнути ШІ / локальні команди" : `ШІ вимкнено: ${s.ai_reason}`;
+    $("avatarChip").textContent = s.avatar_mode ? "обличчя на годиннику ✓" : "обличчя на годиннику ✗";
+  } catch {
+    $("devDot").className = "dot off"; $("devTxt").textContent = "сервер не відповідає";
+  }
+}
+$("brainChip").onclick = async () => {
+  if (!S.status) return;
+  if (!S.status.ai_available) {
+    alert("ШІ вимкнено: " + S.status.ai_reason + "\n\nOpenRouter: візьми ключ на openrouter.ai/keys і виконай у PowerShell\n" +
+          "setx OPENROUTER_API_KEY \"sk-or-...\"\nпотім перезапусти Кубика (start.bat).");
+    return;
+  }
+  await api("/api/mode", { mode: S.status.mode === "ai" ? "rules" : "ai" }); poll();
+};
+$("avatarChip").onclick = async () => {
+  if (!S.status) return;
+  $("avatarChip").textContent = "зачекай…";
+  const r = await api("/api/avatar", { on: !S.status.avatar_mode }).catch(() => ({ message: "Помилка" }));
+  $("say").textContent = r.message; poll();
+};
+poll(); setInterval(poll, 1000);
+</script>
+</body>
+</html>

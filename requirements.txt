@@ -1,0 +1,14 @@
+# Обовʼязково
+pillow
+edge-tts
+
+# Робота без браузера (прошивка Джарвіса): мікрофон, розпізнавання, іконка в треї
+SpeechRecognition
+sounddevice
+numpy
+pystray
+
+# Необовʼязково: Claude напряму (замість OpenRouter)
+# anthropic
+
+# Для збирання прошивки: PlatformIO (pip install platformio)

@@ -1,0 +1,20 @@
+# Особисті дані й локальний стан — не для репозиторію
+clock_settings.json
+original_state.json
+elevenlabs_paid_only.json
+notes.json
+timers.json
+*.log
+.env
+
+# Python
+__pycache__/
+*.pyc
+
+# Прошивка: збірка й локальні шляхи
+firmware/.pio/
+firmware/local*.ini
+*.bin
+
+# Значки монет завантажуються самі при першому запуску
+icons/
